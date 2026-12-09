@@ -29,7 +29,7 @@ O `.env` é ignorado pelo Git. O Spring também aceita as variáveis diretamente
 
 **Não há login, Spring Security ou autorização implementados.** Qualquer pessoa que consiga acessar a API pode listar dados, alterar veículos, mudar perfis e cancelar reservas informando IDs. O `usuarioId` informado no cancelamento não comprova a identidade de quem fez a requisição.
 
-O cadastro cria usuários com perfil `CLIENTE`; a alteração de perfil aceita `CLIENTE` ou `ADMIN`. Nenhum desses perfis protege rotas atualmente. O cadastro não recebe uma senha real: o banco guarda uma credencial fictícia fixa, e a senha não aparece nas respostas. Não use dados reais nem publique a API neste estado.
+O cadastro cria usuários com perfil `CLIENTE`; a alteração de perfil aceita `CLIENTE` ou `ADMIN`. Nenhum desses perfis protege rotas atualmente. O cadastro recebe uma senha e a armazena em texto puro para testes locais; o login compara essa senha e não cria sessão autenticada. A senha não aparece nas respostas. Não use dados reais nem publique a API neste estado.
 
 ## Organização do código
 
@@ -76,6 +76,7 @@ Os caminhos abaixo são relativos à URL da API. Os exemplos usam IDs ilustrativ
 | Método e caminho | Operação |
 |---|---|
 | `POST /usuarios` | Cadastra um cliente. |
+| `POST /usuarios/login` | Compara e-mail e senha para testes, sem criar sessão. |
 | `GET /usuarios` | Lista usuários. |
 | `GET /usuarios/{id}` | Consulta um usuário. |
 | `PATCH /usuarios/{id}/perfil` | Altera o perfil para `CLIENTE` ou `ADMIN`. |
@@ -83,8 +84,16 @@ Os caminhos abaixo são relativos à URL da API. Os exemplos usam IDs ilustrativ
 Exemplo de cadastro:
 
 ```json
-{"nome":"Ana Silva","email":"ana@example.com","telefone":"11999999999"}
+{"nome":"Ana Silva","email":"ana@example.com","telefone":"11999999999","senha":"senha-de-teste"}
 ```
+
+O cadastro exige telefone com DDD e somente dígitos: 10 para fixo iniciado entre 2 e 5, ou 11 para celular iniciado em 9. Telefones antigos não são alterados. Novos e-mails são salvos em minúsculas; cadastro e login ignoram maiúsculas/minúsculas. Se houver contas antigas com e-mails equivalentes, o login retorna conflito até que os registros sejam corrigidos manualmente, sem exclusão automática. Antes de corrigir, identifique-os com:
+
+```sql
+SELECT lower(email), count(*) FROM usuario GROUP BY lower(email) HAVING count(*) > 1;
+```
+
+A API serializa cadastros simultâneos do mesmo e-mail por bloqueio transacional PostgreSQL. Escritas diretas no banco não passam por essa proteção; após resolver eventuais duplicidades, pode-se adicionar um índice único em `lower(email)`.
 
 Para alterar o perfil, envie `{"perfil":"ADMIN"}` ou `{"perfil":"CLIENTE"}` ao endpoint de perfil.
 
@@ -110,6 +119,7 @@ Exemplo de criação ou edição: `{"nome":"Hatch","descricao":"Veículos compac
 | `PUT /veiculos/{id}` | Atualiza os dados do veículo. |
 | `PATCH /veiculos/{id}/ativar` e `/desativar` | Alteram o estado ativo. |
 | `GET /veiculos/{id}/disponibilidade` | Retorna `true` ou `false` para o período informado. |
+| `GET /veiculos/{id}/periodos-ocupados` | Retorna datas de início e fim das reservas confirmadas que se sobrepõem ao intervalo informado. |
 
 Exemplo de criação ou edição:
 
@@ -122,11 +132,12 @@ Exemplo de criação ou edição:
   "descricao": "Veículo compacto",
   "valorDiaria": 129.90,
   "imagemUrl": null,
-  "categoriaId": 1
+  "categoriaId": 1,
+  "cambio": "AUTOMATICO"
 }
 ```
 
-As listagens aceitam `categoriaId`, `dataInicio` e `dataFim`; `/veiculos` também aceita `ativo=true` ou `ativo=false`. Para filtrar disponibilidade, informe as duas datas. A consulta individual usa, por exemplo, `/veiculos/1/disponibilidade?dataInicio=2030-12-10&dataFim=2030-12-15`. Não há upload de imagem; apenas a URL opcional.
+As listagens aceitam `categoriaId`, `cambio`, `dataInicio` e `dataFim`; `/veiculos` também aceita `ativo=true` ou `ativo=false`. Para filtrar disponibilidade, informe as duas datas. A consulta individual usa, por exemplo, `/veiculos/1/disponibilidade?dataInicio=2030-12-10&dataFim=2030-12-15`. O campo `cambio` aceita `MANUAL` ou `AUTOMATICO` e é opcional para compatibilidade com veículos já cadastrados; registros sem câmbio não aparecem ao filtrar por ele. A carroceria (Hatch, Sedã, SUV etc.) usa a categoria cadastrada: consulte `GET /categorias` e envie seu ID em `categoriaId`. Exemplo combinando filtros: `/veiculos/catalogo?categoriaId=1&cambio=AUTOMATICO&dataInicio=2030-12-10&dataFim=2030-12-15`. O Hibernate adiciona a coluna `cambio` ao iniciar a aplicação; atualize os veículos existentes com seus valores reais. Não há upload de imagem; apenas a URL opcional.
 
 ### Reservas
 
@@ -142,6 +153,8 @@ Exemplo de criação:
 ```json
 {"usuarioId":1,"veiculoId":1,"dataInicio":"2030-12-10","dataFim":"2030-12-15"}
 ```
+
+As respostas de reserva também incluem `usuarioNome`, `veiculoMarca` e `veiculoModelo`, além dos IDs e demais campos existentes. Os nomes refletem os dados atuais dos cadastros; valores contratados continuam preservados na reserva.
 
 ### Respostas HTTP
 

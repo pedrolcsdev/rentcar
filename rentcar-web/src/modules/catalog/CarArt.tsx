@@ -1,0 +1,3 @@
+import { useState } from 'react';
+import type { Vehicle } from '../../shared/types';
+export function CarArt({car}: {car: Vehicle}) { const [failed,setFailed]=useState(false); return <div className="car-art">{car.imagemUrl && !failed ? <img src={car.imagemUrl} alt={`${car.marca} ${car.modelo}`} onError={()=>setFailed(true)} /> : <div className="car-placeholder"><svg viewBox="0 0 220 90" aria-hidden="true"><path d="M23 59l10-19 29-5 21-19h63l24 19 22 7 7 17v12h-12a14 14 0 0 1-28 0H68a14 14 0 0 1-28 0H23zM69 35l19-14h55l18 14z"/><circle cx="54" cy="70" r="8"/><circle cx="173" cy="70" r="8"/></svg><span>Imagem não disponível</span></div>}</div>; }

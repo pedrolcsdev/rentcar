@@ -10,7 +10,7 @@ public record VeiculoResponseDto(
         Long id,
         String marca,
         String modelo,
-        Integer ano,
+        String ano,
         String placa,
         String descricao,
         BigDecimal valorDiaria,

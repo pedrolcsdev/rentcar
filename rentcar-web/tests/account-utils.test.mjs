@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findAccountByEmail } from '../src/app/account-utils.mjs';
+import { findAccountByEmail } from '../src/modules/account/account-utils.mjs';
 
 test('encontra conta pelo email sem depender de maiúsculas e rejeita resultados ambíguos', () => {
   const account = {email: 'Cliente@exemplo.com'};

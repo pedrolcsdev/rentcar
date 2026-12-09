@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, monthDays, shiftMonth, rentalDays } from '../src/app/date-utils.mjs';
+import { addDays, monthDays, shiftMonth, rentalDays } from '../src/modules/reservations/date-utils.mjs';
 
 test('opera datas sem depender do fuso, inclusive virada de mês e ano bissexto', () => {
   assert.equal(addDays('2028-02-28', 1), '2028-02-29');

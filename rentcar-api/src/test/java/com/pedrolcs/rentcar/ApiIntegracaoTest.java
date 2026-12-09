@@ -53,6 +53,7 @@ class ApiIntegracaoTest {
             long usuarioId = id(usuario, 201);
             assertTrue(usuario.corpo().contains("CLIENTE"));
             assertFalse(usuario.corpo().contains("senha"));
+            assertEquals("senha-teste", jdbc.queryForObject("SELECT senha FROM usuario WHERE id = ?", String.class, usuarioId));
             status(400, "POST", "/usuarios", usuarioJson.replace("11999999999", "123456"));
             status(409, "POST", "/usuarios", usuarioJson.replace(tag + "@exemplo.com", (tag + "@exemplo.com").toUpperCase()));
             status(200, "POST", "/usuarios/login", "{\"email\":\"" + (tag + "@exemplo.com").toUpperCase() + "\",\"senha\":\"senha-teste\"}");
@@ -82,8 +83,11 @@ class ApiIntegracaoTest {
             status(404, "GET", "/categorias/" + descartavelId, null);
 
             String placa = tag;
-            String veiculoJson = "{\"marca\":\"Teste\",\"modelo\":\"Teste\",\"ano\":2024,\"placa\":\"" + placa + "\",\"valorDiaria\":100.00,\"categoriaId\":" + categoriaId + "}";
-            long veiculoId = id(requisicao("POST", "/veiculos", veiculoJson), 201);
+            String veiculoJson = "{\"marca\":\"Teste\",\"modelo\":\"Teste\",\"ano\":\"2024\",\"placa\":\"" + placa + "\",\"valorDiaria\":100.00,\"categoriaId\":" + categoriaId + "}";
+            var veiculo = requisicao("POST", "/veiculos", veiculoJson);
+            long veiculoId = id(veiculo, 201);
+            assertTrue(veiculo.corpo().contains("\"ano\":\"2024\""));
+            status(400, "POST", "/veiculos", veiculoJson.replace("2024", "0000"));
             status(409, "POST", "/veiculos", veiculoJson);
             status(400, "POST", "/veiculos", veiculoJson.replace("100.00", "0"));
             status(200, "GET", "/veiculos", null);

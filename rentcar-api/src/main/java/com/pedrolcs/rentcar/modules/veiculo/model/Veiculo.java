@@ -26,7 +26,7 @@ public class Veiculo {
     private String modelo;
 
     @Column(nullable = false)
-    private Integer ano;
+    private String ano;
 
     @Column(nullable = false, unique = true)
     private String placa;

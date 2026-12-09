@@ -23,7 +23,7 @@ Requisitos: Java 21, PostgreSQL e acesso à internet na primeira execução para
 
 A API usa `http://localhost:8080` por padrão. Acesse o [Swagger UI](http://localhost:8080/swagger-ui.html) para consultar e testar os endpoints; o JSON OpenAPI está em `http://localhost:8080/v3/api-docs`.
 
-O `.env` é ignorado pelo Git. O Spring também aceita as variáveis diretamente no ambiente. O banco precisa existir antes da inicialização: o Hibernate usa `ddl-auto=update` para criar e atualizar tabelas e índices, mas não cria o banco. Ainda não há migrações versionadas.
+O `.env` é ignorado pelo Git. O Spring também aceita as variáveis diretamente no ambiente. O banco precisa existir antes da inicialização: o Hibernate usa `ddl-auto=update` para criar e atualizar tabelas e índices, mas não cria o banco. Ainda não há migrações versionadas. Para um banco existente com `veiculo.ano` numérico, execute `ALTER TABLE veiculo ALTER COLUMN ano TYPE varchar(255) USING ano::varchar;` antes de iniciar a API. A coluna `usuario.senha` é criada pelo Hibernate; se houver usuários antigos sem senha, será necessário definir senhas para eles antes de torná-la obrigatória.
 
 ## Acesso e segurança
 
@@ -127,7 +127,7 @@ Exemplo de criação ou edição:
 {
   "marca": "Chevrolet",
   "modelo": "Onix",
-  "ano": 2024,
+  "ano": "2024",
   "placa": "ABC1D01",
   "descricao": "Veículo compacto",
   "valorDiaria": 129.90,

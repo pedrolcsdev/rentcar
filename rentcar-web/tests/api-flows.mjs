@@ -13,7 +13,7 @@ assert.equal((await request('/usuarios/login', 'POST', {email:user.email, senha:
 assert.equal((await fetch(base + '/usuarios/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:user.email,senha:'incorreta'})})).status,401);
 const category = await request('/categorias','POST',{nome:`Teste ${suffix}`,descricao:'Categoria de teste'});
 await request(`/categorias/${category.id}`,'PUT',{nome:`Teste ${suffix}`,descricao:'Atualizada'});
-const car = await request('/veiculos','POST',{marca:'Teste',modelo:'Modelo',ano:2024,placa:`T${String(suffix).slice(-6)}`,descricao:'Teste',valorDiaria:100,imagemUrl:null,categoriaId:category.id});
+const car = await request('/veiculos','POST',{marca:'Teste',modelo:'Modelo',ano:"2024",placa:`T${String(suffix).slice(-6)}`,descricao:'Teste',valorDiaria:100,imagemUrl:null,categoriaId:category.id});
 assert.ok((await request(`/veiculos/catalogo?categoriaId=${category.id}`)).some(item=>item.id===car.id));
 const start='2099-01-10', end='2099-01-12';
 assert.equal(await request(`/veiculos/${car.id}/disponibilidade?dataInicio=${start}&dataFim=${end}`),true);

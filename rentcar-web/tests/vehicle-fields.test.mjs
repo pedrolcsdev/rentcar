@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatPlate, plateValue, formatCurrency, currencyCents } from '../src/app/vehicle-fields.mjs';
+import { formatPlate, plateValue, formatCurrency, currencyCents } from '../src/modules/administration/vehicle-fields.mjs';
 
 test('formata placas antigas e Mercosul e remove pontuação no envio', () => {
   assert.equal(formatPlate('abc1234'), 'ABC-1234');

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatPhone, phoneDigits, validPhone } from '../src/app/phone.mjs';
+import { formatPhone, phoneDigits, validPhone } from '../src/modules/account/phone.mjs';
 
 test('formata fixo, celular e valores parciais mantendo só os dígitos no envio', () => {
   assert.equal(formatPhone(''), '');

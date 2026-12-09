@@ -1,0 +1,11 @@
+import { useId, useState, type FormEvent } from 'react';
+import { Field } from '../../shared/common';
+import { formatPhone, phoneDigits } from './phone.mjs';
+export function PasswordField({ autoComplete }: { autoComplete: 'new-password' | 'current-password' }) {
+ const [visible, setVisible] = useState(false);
+ const id = useId();
+ return <div className="field"><label htmlFor={id} className="password-label">Senha</label><div className="password-control"><input id={id} name="senha" type={visible ? 'text' : 'password'} autoComplete={autoComplete} required maxLength={255}/><button type="button" onClick={()=>setVisible(!visible)} aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}>{visible ? 'Ocultar' : 'Mostrar'}</button></div></div>;
+}
+export function AccountForm({ onSubmit, busy }: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; busy: boolean }) {
+ return <form className="form-grid" onSubmit={onSubmit}><Field label="Nome completo"><input name="nome" autoComplete="name" required maxLength={255}/></Field><Field label="E-mail"><input name="email" type="email" autoComplete="email" required maxLength={255}/></Field><Field label="Telefone"><input name="telefone" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="(85) 99999-9999" required onChange={e=>{const input=e.currentTarget;const raw=input.value;const position=input.selectionStart??raw.length;const before=phoneDigits(raw.slice(0,position)).length;const formatted=formatPhone(raw);input.value=formatted;let cursor=0,digits=0;while(cursor<formatted.length&&digits<before){if(/\d/.test(formatted[cursor]))digits++;cursor++}input.setSelectionRange(cursor,cursor)}} onKeyDown={e=>{const input=e.currentTarget;const start=input.selectionStart,end=input.selectionEnd;if(start===null||end!==start)return;if(e.key==='Backspace'&&start>0&&!/\d/.test(input.value[start-1])){let cursor=start;while(cursor>0&&!/\d/.test(input.value[cursor-1]))cursor--;input.setSelectionRange(cursor,cursor)}else if(e.key==='Delete'&&start<input.value.length&&!/\d/.test(input.value[start])){let cursor=start;while(cursor<input.value.length&&!/\d/.test(input.value[cursor]))cursor++;input.setSelectionRange(cursor,cursor)}}}/></Field><PasswordField autoComplete="new-password"/><button className="primary" disabled={busy}>{busy ? 'Criando conta…' : 'Criar conta'}</button></form>;
+}

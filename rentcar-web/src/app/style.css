@@ -147,3 +147,5 @@ html{scrollbar-gutter:stable}
 .rental-summary small{display:block;margin-top:.4rem;color:#687991}
 .dialog .car-art{width:100%;height:auto;aspect-ratio:1.8}
 .dialog .car-art img{object-fit:contain}
+@media(max-width:750px){.header-inner{display:grid;grid-template-columns:auto 1fr;gap:.75rem 1rem}.header-inner nav{grid-column:1/-1;grid-row:2;min-height:44px}.header-account{justify-content:flex-end;min-width:0}.account-name{max-width:5rem}.header-account .header-cta{margin-left:0}.header-account .account-link,.header-account .header-cta{padding:.55rem .65rem}}
+@media(max-width:380px){.header-account{gap:.2rem}.header-account .account-link,.header-account .header-cta{font-size:.68rem;padding:.5rem .4rem}.account-name{max-width:3.5rem}}

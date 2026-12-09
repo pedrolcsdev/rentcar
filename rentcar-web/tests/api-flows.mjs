@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+const base = process.env.TEST_BASE_URL || 'http://localhost:3000/api';
+async function request(path, method = 'GET', body) {
+  const response = await fetch(base + path, {method, headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
+  const data = response.status === 204 ? null : await response.json();
+  assert.ok(response.ok, `${method} ${path}: ${response.status} ${JSON.stringify(data)}`);
+  return data;
+}
+const suffix = Date.now();
+const user = await request('/usuarios', 'POST', {nome:'Teste Rentcar',email:`teste-${suffix}@example.com`,telefone:'11999999999',senha:'senha-teste'});
+assert.equal((await request(`/usuarios/${user.id}`)).id,user.id);
+assert.equal((await request('/usuarios/login', 'POST', {email:user.email, senha:'senha-teste'})).id,user.id);
+assert.equal((await fetch(base + '/usuarios/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:user.email,senha:'incorreta'})})).status,401);
+const category = await request('/categorias','POST',{nome:`Teste ${suffix}`,descricao:'Categoria de teste'});
+await request(`/categorias/${category.id}`,'PUT',{nome:`Teste ${suffix}`,descricao:'Atualizada'});
+const car = await request('/veiculos','POST',{marca:'Teste',modelo:'Modelo',ano:2024,placa:`T${String(suffix).slice(-6)}`,descricao:'Teste',valorDiaria:100,imagemUrl:null,categoriaId:category.id});
+assert.ok((await request(`/veiculos/catalogo?categoriaId=${category.id}`)).some(item=>item.id===car.id));
+const start='2099-01-10', end='2099-01-12';
+assert.equal(await request(`/veiculos/${car.id}/disponibilidade?dataInicio=${start}&dataFim=${end}`),true);
+const reservation = await request('/reservas','POST',{usuarioId:user.id,veiculoId:car.id,dataInicio:start,dataFim:end});
+assert.equal(reservation.valorTotal,200);
+assert.equal((await request(`/reservas/${reservation.id}`)).id,reservation.id);
+assert.ok((await request(`/reservas/usuario/${user.id}`)).some(item=>item.id===reservation.id));
+assert.equal(await request(`/veiculos/${car.id}/disponibilidade?dataInicio=${start}&dataFim=${end}`),false);
+assert.equal(await request(`/veiculos/${car.id}/disponibilidade?dataInicio=2099-01-09&dataFim=2099-01-10`),true);
+assert.equal(await request(`/veiculos/${car.id}/disponibilidade?dataInicio=2099-01-09&dataFim=2099-01-11`),false);
+await request(`/reservas/${reservation.id}/cancelar?usuarioId=${user.id}`,'PATCH');
+assert.equal((await request(`/reservas/${reservation.id}`)).status,'CANCELADA');
+await request(`/veiculos/${car.id}/desativar`,'PATCH');
+assert.ok(!(await request('/veiculos/catalogo')).some(item=>item.id===car.id));
+await request(`/veiculos/${car.id}/ativar`,'PATCH');
+await request(`/usuarios/${user.id}/perfil`,'PATCH',{perfil:'ADMIN'});
+assert.equal((await request(`/usuarios/${user.id}`)).perfil,'ADMIN');
+const removable = await request('/categorias','POST',{nome:`Remover ${suffix}`,descricao:''});
+await request(`/categorias/${removable.id}`,'DELETE');
+console.log('Fluxos da API passaram: usuários, categorias, veículos, catálogo, disponibilidade e reservas.');

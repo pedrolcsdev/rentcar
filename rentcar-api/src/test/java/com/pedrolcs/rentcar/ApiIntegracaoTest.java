@@ -48,11 +48,14 @@ class ApiIntegracaoTest {
     @Test
     void exercitaEndpointsEConcorrencia() throws Exception {
         try {
-            var usuarioJson = "{\"nome\":\"Teste\",\"email\":\"" + tag + "@exemplo.com\",\"telefone\":\"123456\"}";
+            var usuarioJson = "{\"nome\":\"Teste\",\"email\":\"" + tag + "@exemplo.com\",\"telefone\":\"11999999999\",\"senha\":\"senha-teste\"}";
             var usuario = requisicao("POST", "/usuarios", usuarioJson);
             long usuarioId = id(usuario, 201);
             assertTrue(usuario.corpo().contains("CLIENTE"));
             assertFalse(usuario.corpo().contains("senha"));
+            status(400, "POST", "/usuarios", usuarioJson.replace("11999999999", "123456"));
+            status(409, "POST", "/usuarios", usuarioJson.replace(tag + "@exemplo.com", (tag + "@exemplo.com").toUpperCase()));
+            status(200, "POST", "/usuarios/login", "{\"email\":\"" + (tag + "@exemplo.com").toUpperCase() + "\",\"senha\":\"senha-teste\"}");
             long outroUsuarioId = id(requisicao("POST", "/usuarios", usuarioJson.replace(tag + "@", tag + "_outro@")), 201);
             var promovido = requisicao("PATCH", "/usuarios/" + outroUsuarioId + "/perfil", "{\"perfil\":\"ADMIN\"}");
             assertEquals(200, promovido.status());
@@ -110,6 +113,10 @@ class ApiIntegracaoTest {
             var sucesso = a.statusCode() == 201 ? a : b;
             long reservaId = id(new Resultado(sucesso.statusCode(), sucesso.body()), 201);
             assertTrue(sucesso.body().contains("500.00"), sucesso.body());
+            assertTrue(sucesso.body().contains("veiculoMarca"));
+            assertTrue(sucesso.body().contains("usuarioNome"));
+            assertTrue(requisicao("GET", "/veiculos/" + veiculoId + "/periodos-ocupados?" + periodo, null).corpo().contains(inicio.toString()));
+            assertFalse(requisicao("GET", "/veiculos/catalogo?categoriaId=" + categoriaId + "&" + periodo, null).corpo().contains(placa));
             assertEquals("false", requisicao("GET", "/veiculos/" + veiculoId + "/disponibilidade?" + periodo, null).corpo());
             status(200, "GET", "/reservas", null);
             status(200, "GET", "/reservas/" + reservaId, null);
@@ -122,6 +129,7 @@ class ApiIntegracaoTest {
             status(200, "PATCH", "/reservas/" + reservaId + "/cancelar?usuarioId=" + usuarioId, null);
             status(409, "PATCH", "/reservas/" + reservaId + "/cancelar?usuarioId=" + usuarioId, null);
             assertEquals("true", requisicao("GET", "/veiculos/" + veiculoId + "/disponibilidade?" + periodo, null).corpo());
+            assertEquals("[]", requisicao("GET", "/veiculos/" + veiculoId + "/periodos-ocupados?" + periodo, null).corpo());
             status(201, "POST", "/reservas", reservaJson);
         } finally {
             jdbc.update("DELETE FROM reserva WHERE usuario_id IN (SELECT id FROM usuario WHERE email = ?)", tag + "@exemplo.com");

@@ -2,10 +2,15 @@ package com.pedrolcs.rentcar.modules.veiculo.service;
 
 import com.pedrolcs.rentcar.modules.categoria.repository.CategoriaRepository;
 import com.pedrolcs.rentcar.modules.reserva.enums.StatusReserva;
+import com.pedrolcs.rentcar.modules.reserva.model.Reserva;
+import org.springframework.data.jpa.domain.Specification;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
 import com.pedrolcs.rentcar.modules.reserva.repository.ReservaRepository;
 import com.pedrolcs.rentcar.modules.veiculo.dto.VeiculoRequestDto;
 import com.pedrolcs.rentcar.modules.veiculo.dto.VeiculoResponseDto;
 import com.pedrolcs.rentcar.modules.veiculo.model.Veiculo;
+import com.pedrolcs.rentcar.modules.veiculo.enums.Cambio;
 import com.pedrolcs.rentcar.modules.veiculo.repository.VeiculoRepository;
 
 import jakarta.validation.constraints.*;
@@ -38,7 +43,8 @@ public class VeiculoService {
                 v.getValorDiaria(),
                 v.getImagemUrl(),
                 v.getAtivo(),
-                v.getCategoria().getId());
+                v.getCategoria().getId(),
+                v.getCambio());
     }
 
     public static void validarDatas(LocalDate inicio, LocalDate fim) {
@@ -71,6 +77,17 @@ public class VeiculoService {
         return disponivel(entidade(id), inicio, fim);
     }
 
+    public record PeriodoOcupado(LocalDate dataInicio, LocalDate dataFim) {}
+
+    @Transactional(readOnly = true)
+    public List<PeriodoOcupado> periodosOcupados(Long id, LocalDate inicio, LocalDate fim) {
+        validarDatas(inicio, fim);
+        entidade(id);
+        return reservas.findByVeiculoIdAndStatusAndDataInicioLessThanAndDataFimGreaterThan(
+                id, StatusReserva.CONFIRMADA, fim, inicio).stream()
+                .map(r -> new PeriodoOcupado(r.getDataInicio(), r.getDataFim())).toList();
+    }
+
     @Transactional(readOnly = true)
     public VeiculoResponseDto buscar(Long id) {
         return response(entidade(id));
@@ -78,12 +95,26 @@ public class VeiculoService {
 
     @Transactional(readOnly = true)
     public List<VeiculoResponseDto> listar(
-            Long categoriaId, Boolean ativo, LocalDate inicio, LocalDate fim) {
+            Long categoriaId, Cambio cambio, Boolean ativo, LocalDate inicio, LocalDate fim) {
         if (inicio != null || fim != null) validarDatas(inicio, fim);
-        return veiculos.findAll().stream()
-                .filter(v -> categoriaId == null || v.getCategoria().getId().equals(categoriaId))
-                .filter(v -> ativo == null || v.getAtivo().equals(ativo))
-                .filter(v -> inicio == null || disponivel(v, inicio, fim))
+        Specification<Veiculo> filtros = (v, query, cb) -> {
+            v.fetch("categoria");
+            List<Predicate> conditions = new ArrayList<>();
+            if (categoriaId != null) conditions.add(cb.equal(v.get("categoria").get("id"), categoriaId));
+            if (cambio != null) conditions.add(cb.equal(v.get("cambio"), cambio));
+            if (ativo != null) conditions.add(cb.equal(v.get("ativo"), ativo));
+            if (inicio != null) {
+                var subquery = query.subquery(Long.class);
+                var r = subquery.from(Reserva.class);
+                subquery.select(r.get("id")).where(cb.equal(r.get("veiculo"), v),
+                        cb.equal(r.get("status"), StatusReserva.CONFIRMADA),
+                        cb.lessThan(r.get("dataInicio"), fim), cb.greaterThan(r.get("dataFim"), inicio));
+                conditions.add(cb.isTrue(v.get("ativo")));
+                conditions.add(cb.not(cb.exists(subquery)));
+            }
+            return cb.and(conditions.toArray(Predicate[]::new));
+        };
+        return veiculos.findAll(filtros).stream()
                 .map(this::response)
                 .toList();
     }
@@ -109,6 +140,7 @@ public class VeiculoService {
         v.setDescricao(r.descricao());
         v.setValorDiaria(r.valorDiaria());
         v.setImagemUrl(r.imagemUrl());
+        v.setCambio(r.cambio());
         return response(veiculos.saveAndFlush(v));
     }
 

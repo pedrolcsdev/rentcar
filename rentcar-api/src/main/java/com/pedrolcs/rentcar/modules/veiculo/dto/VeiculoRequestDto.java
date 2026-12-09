@@ -1,6 +1,7 @@
 package com.pedrolcs.rentcar.modules.veiculo.dto;
 
 import jakarta.validation.constraints.*;
+import com.pedrolcs.rentcar.modules.veiculo.enums.Cambio;
 
 import java.math.BigDecimal;
 import java.time.*;
@@ -14,5 +15,6 @@ public record VeiculoRequestDto(
         @NotNull @DecimalMin(value = "0.01") @Digits(integer = 17, fraction = 2)
                 BigDecimal valorDiaria,
         @Size(max = 255) String imagemUrl,
-        @NotNull Long categoriaId) {
+        @NotNull Long categoriaId,
+        Cambio cambio) {
 }

@@ -1,6 +1,7 @@
 package com.pedrolcs.rentcar.modules.veiculo.controller;
 
 import com.pedrolcs.rentcar.modules.veiculo.dto.VeiculoRequestDto;
+import com.pedrolcs.rentcar.modules.veiculo.enums.Cambio;
 import com.pedrolcs.rentcar.modules.veiculo.dto.VeiculoResponseDto;
 import com.pedrolcs.rentcar.modules.veiculo.service.VeiculoService;
 
@@ -29,18 +30,20 @@ public class VeiculoController {
     @GetMapping
     public List<VeiculoResponseDto> listar(
             @RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) Cambio cambio,
             @RequestParam(required = false) Boolean ativo,
             @RequestParam(required = false) LocalDate dataInicio,
             @RequestParam(required = false) LocalDate dataFim) {
-        return service.listar(categoriaId, ativo, dataInicio, dataFim);
+        return service.listar(categoriaId, cambio, ativo, dataInicio, dataFim);
     }
 
     @GetMapping("/catalogo")
     public List<VeiculoResponseDto> catalogo(
             @RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) Cambio cambio,
             @RequestParam(required = false) LocalDate dataInicio,
             @RequestParam(required = false) LocalDate dataFim) {
-        return service.listar(categoriaId, true, dataInicio, dataFim);
+        return service.listar(categoriaId, cambio, true, dataInicio, dataFim);
     }
 
     @GetMapping("/{id}")
@@ -62,6 +65,12 @@ public class VeiculoController {
     @PatchMapping("/{id}/desativar")
     public VeiculoResponseDto desativar(@PathVariable Long id) {
         return service.ativar(id, false);
+    }
+
+    @GetMapping("/{id}/periodos-ocupados")
+    public List<VeiculoService.PeriodoOcupado> periodosOcupados(
+            @PathVariable Long id, @RequestParam LocalDate dataInicio, @RequestParam LocalDate dataFim) {
+        return service.periodosOcupados(id, dataInicio, dataFim);
     }
 
     @GetMapping("/{id}/disponibilidade")

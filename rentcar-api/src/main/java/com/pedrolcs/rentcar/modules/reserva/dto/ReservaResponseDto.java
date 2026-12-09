@@ -16,5 +16,8 @@ public record ReservaResponseDto(
         BigDecimal valorDiaria,
         BigDecimal valorTotal,
         StatusReserva status,
-        LocalDateTime dataCriacao) {
+        LocalDateTime dataCriacao,
+        String usuarioNome,
+        String veiculoMarca,
+        String veiculoModelo) {
 }

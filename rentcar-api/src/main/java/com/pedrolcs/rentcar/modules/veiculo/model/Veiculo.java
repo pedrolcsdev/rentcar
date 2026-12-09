@@ -1,6 +1,7 @@
 package com.pedrolcs.rentcar.modules.veiculo.model;
 
 import com.pedrolcs.rentcar.modules.categoria.model.Categoria;
+import com.pedrolcs.rentcar.modules.veiculo.enums.Cambio;
 
 import jakarta.persistence.*;
 
@@ -36,6 +37,9 @@ public class Veiculo {
     private BigDecimal valorDiaria;
 
     private String imagemUrl;
+
+    @Enumerated(EnumType.STRING)
+    private Cambio cambio;
 
     @Column(nullable = false)
     private Boolean ativo = true;

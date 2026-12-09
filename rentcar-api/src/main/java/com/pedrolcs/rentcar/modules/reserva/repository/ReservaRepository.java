@@ -12,5 +12,12 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     boolean existsByVeiculoIdAndStatusAndDataInicioLessThanAndDataFimGreaterThan(
             Long veiculoId, StatusReserva status, LocalDate fim, LocalDate inicio);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"usuario", "veiculo"})
+    List<Reserva> findAll();
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"usuario", "veiculo"})
     List<Reserva> findByUsuarioId(Long usuarioId);
+
+    List<Reserva> findByVeiculoIdAndStatusAndDataInicioLessThanAndDataFimGreaterThan(
+            Long veiculoId, StatusReserva status, LocalDate fim, LocalDate inicio);
 }

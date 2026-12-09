@@ -43,7 +43,10 @@ public class ReservaService {
                 r.getValorDiaria(),
                 r.getValorTotal(),
                 r.getStatus(),
-                r.getDataCriacao());
+                r.getDataCriacao(),
+                r.getUsuario().getNome(),
+                r.getVeiculo().getMarca(),
+                r.getVeiculo().getModelo());
     }
 
     private Usuario usuario(Long id) {

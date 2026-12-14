@@ -10,6 +10,7 @@ import com.pedrolcs.rentcar.modules.usuario.model.Usuario;
 import com.pedrolcs.rentcar.modules.usuario.repository.UsuarioRepository;
 import com.pedrolcs.rentcar.modules.veiculo.model.Veiculo;
 import com.pedrolcs.rentcar.modules.veiculo.service.VeiculoService;
+import com.pedrolcs.rentcar.security.UsuarioAutenticado;
 
 import jakarta.persistence.EntityManager;
 
@@ -54,14 +55,14 @@ public class ReservaService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
     }
 
-    private Reserva reserva(Long id) {
-        return reservas.findById(id)
+    private Reserva reserva(Long id, UsuarioAutenticado autor) {
+        return (autor.admin() ? reservas.findById(id) : reservas.findByIdAndUsuarioId(id, autor.id()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reserva não encontrada"));
     }
 
     @Transactional
-    public ReservaResponseDto criar(ReservaRequestDto request) {
-        Usuario u = usuario(request.usuarioId());
+    public ReservaResponseDto criar(ReservaRequestDto request, Long usuarioId) {
+        Usuario u = usuario(usuarioId);
         if (u.getPerfil() != PerfilUsuario.CLIENTE)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Usuário deve ser cliente");
         VeiculoService.validarDatas(request.dataInicio(), request.dataFim());
@@ -90,24 +91,26 @@ public class ReservaService {
     }
 
     @Transactional(readOnly = true)
-    public ReservaResponseDto buscar(Long id) {
-        return response(reserva(id));
+    public ReservaResponseDto buscar(Long id, UsuarioAutenticado autor) {
+        return response(reserva(id, autor));
     }
 
     @Transactional(readOnly = true)
-    public List<ReservaResponseDto> porUsuario(Long id) {
-        usuario(id);
+    public List<ReservaResponseDto> porUsuario(Long id, UsuarioAutenticado autor) {
+        if (!autor.admin() && !autor.id().equals(id)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Operação não permitida");
+        }
+        if (autor.admin()) {
+            usuario(id);
+        }
         return reservas.findByUsuarioId(id).stream().map(this::response).toList();
     }
 
     @Transactional
-    public ReservaResponseDto cancelar(Long id, Long usuarioId) {
-        Usuario autor = usuario(usuarioId);
-        Reserva r = reserva(id);
+    public ReservaResponseDto cancelar(Long id, UsuarioAutenticado autor) {
+        Reserva r = reserva(id, autor);
         veiculos.bloquear(r.getVeiculo().getId());
         entityManager.refresh(r);
-        if (autor.getPerfil() != PerfilUsuario.ADMIN && !r.getUsuario().getId().equals(usuarioId))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Operação não permitida");
         if (r.getStatus() == StatusReserva.CANCELADA)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Reserva já cancelada");
         r.setStatus(StatusReserva.CANCELADA);

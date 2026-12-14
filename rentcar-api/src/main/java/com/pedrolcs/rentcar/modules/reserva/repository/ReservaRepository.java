@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     boolean existsByVeiculoIdAndStatusAndDataInicioLessThanAndDataFimGreaterThan(
@@ -17,6 +18,8 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"usuario", "veiculo"})
     List<Reserva> findByUsuarioId(Long usuarioId);
+
+    Optional<Reserva> findByIdAndUsuarioId(Long id, Long usuarioId);
 
     List<Reserva> findByVeiculoIdAndStatusAndDataInicioLessThanAndDataFimGreaterThan(
             Long veiculoId, StatusReserva status, LocalDate fim, LocalDate inicio);

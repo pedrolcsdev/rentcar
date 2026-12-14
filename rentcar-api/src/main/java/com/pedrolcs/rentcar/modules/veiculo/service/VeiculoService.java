@@ -82,7 +82,9 @@ public class VeiculoService {
     @Transactional(readOnly = true)
     public List<PeriodoOcupado> periodosOcupados(Long id, LocalDate inicio, LocalDate fim) {
         validarDatas(inicio, fim);
-        entidade(id);
+        if (!entidade(id).getAtivo()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Veículo não encontrado no catálogo");
+        }
         return reservas.findByVeiculoIdAndStatusAndDataInicioLessThanAndDataFimGreaterThan(
                 id, StatusReserva.CONFIRMADA, fim, inicio).stream()
                 .map(r -> new PeriodoOcupado(r.getDataInicio(), r.getDataFim())).toList();

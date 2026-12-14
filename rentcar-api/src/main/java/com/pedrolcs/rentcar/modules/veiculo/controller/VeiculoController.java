@@ -4,6 +4,7 @@ import com.pedrolcs.rentcar.modules.veiculo.dto.VeiculoRequestDto;
 import com.pedrolcs.rentcar.modules.veiculo.enums.Cambio;
 import com.pedrolcs.rentcar.modules.veiculo.dto.VeiculoResponseDto;
 import com.pedrolcs.rentcar.modules.veiculo.service.VeiculoService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import jakarta.validation.Valid;
 
@@ -22,12 +23,14 @@ public class VeiculoController {
     private final VeiculoService service;
 
     @PostMapping
+    @SecurityRequirement(name = "bearerAuth")
     @ResponseStatus(HttpStatus.CREATED)
     public VeiculoResponseDto criar(@Valid @RequestBody VeiculoRequestDto r) {
         return service.criar(r);
     }
 
     @GetMapping
+    @SecurityRequirement(name = "bearerAuth")
     public List<VeiculoResponseDto> listar(
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(required = false) Cambio cambio,
@@ -47,22 +50,26 @@ public class VeiculoController {
     }
 
     @GetMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
     public VeiculoResponseDto buscar(@PathVariable Long id) {
         return service.buscar(id);
     }
 
     @PutMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
     public VeiculoResponseDto atualizar(
             @PathVariable Long id, @Valid @RequestBody VeiculoRequestDto r) {
         return service.atualizar(id, r);
     }
 
     @PatchMapping("/{id}/ativar")
+    @SecurityRequirement(name = "bearerAuth")
     public VeiculoResponseDto ativar(@PathVariable Long id) {
         return service.ativar(id, true);
     }
 
     @PatchMapping("/{id}/desativar")
+    @SecurityRequirement(name = "bearerAuth")
     public VeiculoResponseDto desativar(@PathVariable Long id) {
         return service.ativar(id, false);
     }

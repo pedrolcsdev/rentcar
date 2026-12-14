@@ -1,39 +1,45 @@
 # Como o backend funciona
 
-Este guia descreve o comportamento atual da API e o que ainda falta implementar. O Rentcar simula a locação de veículos de uma única locadora; não há pagamentos nem integrações financeiras.
+A API do Rentcar gerencia o catálogo, os usuários e as reservas de uma locadora fictícia.
 
 ## Executar localmente
 
 Requisitos: Java 21, PostgreSQL e acesso à internet na primeira execução para baixar as dependências Maven. O projeto inclui o Maven Wrapper; não é necessário instalar o Maven separadamente.
 
 1. Crie um banco PostgreSQL vazio, por exemplo `rentcar_db`.
-2. Na raiz do projeto, crie um arquivo `.env` com os dados da sua instalação:
+2. Na pasta `rentcar-api`, crie um arquivo `.env` com a configuração:
 
    ```properties
    DB_URL=jdbc:postgresql://localhost:5432/rentcar_db
    DB_USERNAME=seu_usuario
    DB_PASSWORD=sua_senha
+   JWT_SECRET=
+   API_DOCS_ENABLED=true
    ```
 
-3. Execute na raiz do projeto:
+3. Gere uma nova chave com `openssl rand -base64 32` e defina o valor em `JWT_SECRET` no ambiente ou no `.env`. Execute `./mvnw spring-boot:run` na pasta `rentcar-api`.
 
-   ```bash
-   ./mvnw spring-boot:run
-   ```
+A API usa `http://localhost:8080` por padrão. Com `API_DOCS_ENABLED=true`, abra o [Swagger UI](http://localhost:8080/swagger-ui.html) ou consulte `/v3/api-docs`. Para testar rotas protegidas no Swagger, obtenha o token em `POST /usuarios/login` e use o botão **Authorize**. A documentação interativa fica desabilitada por padrão.
 
-A API usa `http://localhost:8080` por padrão. Acesse o [Swagger UI](http://localhost:8080/swagger-ui.html) para consultar e testar os endpoints; o JSON OpenAPI está em `http://localhost:8080/v3/api-docs`.
-
-O `.env` é ignorado pelo Git. O Spring também aceita as variáveis diretamente no ambiente. O banco precisa existir antes da inicialização: o Hibernate usa `ddl-auto=update` para criar e atualizar tabelas e índices, mas não cria o banco. Ainda não há migrações versionadas. Para um banco existente com `veiculo.ano` numérico, execute `ALTER TABLE veiculo ALTER COLUMN ano TYPE varchar(255) USING ano::varchar;` antes de iniciar a API. A coluna `usuario.senha` é criada pelo Hibernate; se houver usuários antigos sem senha, será necessário definir senhas para eles antes de torná-la obrigatória.
+O `.env` é ignorado pelo Git. O banco precisa existir antes da inicialização. Use um banco vazio para esta versão. O Hibernate cria as tabelas e os índices na primeira inicialização. Cadastros novos armazenam a senha com BCrypt e aceitam até 72 bytes em UTF-8.
 
 ## Acesso e segurança
 
-**Não há login, Spring Security ou autorização implementados.** Qualquer pessoa que consiga acessar a API pode listar dados, alterar veículos, mudar perfis e cancelar reservas informando IDs. O `usuarioId` informado no cancelamento não comprova a identidade de quem fez a requisição.
+O login segue o fluxo do SP Spaces. O Spring Security valida o e-mail e a senha com BCrypt, e a API emite um JWT assinado com HS256. Envie `Authorization: Bearer <token>` em requisições protegidas. `JWT_SECRET` deve conter pelo menos 32 bytes aleatórios codificados em Base64. O token expira em 30 minutos. O servidor carrega a conta e seu perfil a cada requisição autenticada. Trocar a chave invalida todos os tokens anteriores.
 
-O cadastro cria usuários com perfil `CLIENTE`; a alteração de perfil aceita `CLIENTE` ou `ADMIN`. Nenhum desses perfis protege rotas atualmente. O cadastro recebe uma senha e a armazena em texto puro para testes locais; o login compara essa senha e não cria sessão autenticada. A senha não aparece nas respostas. Não use dados reais nem publique a API neste estado.
+Cadastro, login, catálogo e consultas públicas de disponibilidade aceitam visitantes. Clientes autenticados gerenciam suas próprias reservas. Administradores gerenciam categorias, veículos, usuários, perfis e as reservas gerais. Ambos os perfis podem consultar a própria conta em `GET /usuarios/me`.
+
+O navegador fala com o Next, que encaminha as requisições à API e envia o token Bearer quando existe uma sessão.
+
+### Primeiro administrador
+
+Defina `RENTCAR_ADMIN_NOME`, `RENTCAR_ADMIN_EMAIL`, `RENTCAR_ADMIN_TELEFONE` e `RENTCAR_ADMIN_SENHA` no ambiente do servidor ou em seu gerenciador de segredos e inicie a API. Use um e-mail novo, telefone com DDD e senha exclusiva de pelo menos 16 caracteres e até 72 bytes em UTF-8.
+
+A inicialização cria uma conta nova somente quando ainda não há um administrador. Caso o e-mail já pertença a um cliente, o comando de inicialização falha e preserva a conta existente. Se já houver um administrador, reiniciar não cria outro nem troca sua senha. Após validar o login, remova as quatro variáveis de bootstrap. O primeiro admin pode promover outras contas pela gestão. A API impede retirar o perfil do último administrador.
 
 ## Organização do código
 
-As classes ficam em `src/main/java/com/pedrolcs/rentcar/modules`, separadas por domínio: `usuario`, `categoria`, `veiculo` e `reserva`. Em cada domínio, as pastas existentes agrupam controllers, DTOs, entidades, repositories, services e enums. O cadastro e a consulta de usuários estão atualmente no controller.
+As classes ficam em `src/main/java/com/pedrolcs/rentcar/modules`, separadas por domínio: `usuario`, `categoria`, `veiculo` e `reserva`. No módulo de usuários, `AutenticacaoService` cuida de login e cadastro, e `UsuarioService` concentra as consultas e os perfis. O filtro JWT e as permissões por rota ficam em `security`.
 
 Uma requisição chega ao **controller**, passa pelas validações do **DTO** e, quando há service, pelas regras de negócio; o **repository** usa JPA para acessar as entidades no PostgreSQL. O tratamento global converte conflitos de integridade em HTTP 409 sem retornar detalhes do banco.
 
@@ -48,7 +54,7 @@ erDiagram
 
 | Tabela | Finalidade |
 |---|---|
-| `usuario` | Nome, e-mail único, telefone, credencial fictícia e perfil `CLIENTE` ou `ADMIN`. Cada usuário tem um perfil. |
+| `usuario` | Nome, e-mail único, telefone, hash de senha e perfil `CLIENTE` ou `ADMIN`. Cada usuário tem um perfil. |
 | `categoria` | Nome único e descrição opcional. Uma categoria pode agrupar vários veículos. |
 | `veiculo` | Marca, modelo, ano, placa única, diária, URL de imagem opcional, estado ativo e categoria obrigatória. |
 | `reserva` | Usuário, veículo, período, diária contratada, total, status e data de criação. |
@@ -65,7 +71,7 @@ A tabela `reserva` tem índices por usuário e por veículo, status e data de in
 - Uma reserva confirmada bloqueia períodos sobrepostos para o mesmo veículo. Uma reserva cancelada não bloqueia o período.
 - A reserva é criada com status `CONFIRMADA`. O valor total é o número de diárias multiplicado pelo preço vigente, e a diária contratada fica registrada na reserva.
 - Para evitar conflitos simultâneos, criação e cancelamento usam transação e bloqueio pessimista no veículo. Alterações de veículo também usam esse bloqueio.
-- O cancelamento altera o status para `CANCELADA` e preserva o registro. Um usuário de perfil `ADMIN` ou o usuário associado à reserva pode ser informado na operação; sem autenticação, essa verificação é apenas uma simulação.
+- O cancelamento altera o status para `CANCELADA` e preserva o registro. A operação exige o token do dono da reserva ou de um administrador.
 
 ## Endpoints
 
@@ -73,13 +79,14 @@ Os caminhos abaixo são relativos à URL da API. Os exemplos usam IDs ilustrativ
 
 ### Usuários
 
-| Método e caminho | Operação |
-|---|---|
-| `POST /usuarios` | Cadastra um cliente. |
-| `POST /usuarios/login` | Compara e-mail e senha para testes, sem criar sessão. |
-| `GET /usuarios` | Lista usuários. |
-| `GET /usuarios/{id}` | Consulta um usuário. |
-| `PATCH /usuarios/{id}/perfil` | Altera o perfil para `CLIENTE` ou `ADMIN`. |
+| Método e caminho | Acesso | Operação |
+|---|---|---|
+| `POST /usuarios` | Público | Cadastra um cliente. |
+| `POST /usuarios/login` | Público | Valida e-mail e senha e retorna `token`, `expiraEm` (UTC) e `usuario`. |
+| `GET /usuarios/me` | Autenticado | Retorna a conta vinculada ao token. |
+| `GET /usuarios` | Admin | Lista usuários. |
+| `GET /usuarios/{id}` | Admin | Consulta um usuário. |
+| `PATCH /usuarios/{id}/perfil` | Admin | Altera o perfil para `CLIENTE` ou `ADMIN`. |
 
 Exemplo de cadastro:
 
@@ -87,39 +94,34 @@ Exemplo de cadastro:
 {"nome":"Ana Silva","email":"ana@example.com","telefone":"11999999999","senha":"senha-de-teste"}
 ```
 
-O cadastro exige telefone com DDD e somente dígitos: 10 para fixo iniciado entre 2 e 5, ou 11 para celular iniciado em 9. Telefones antigos não são alterados. Novos e-mails são salvos em minúsculas; cadastro e login ignoram maiúsculas/minúsculas. Se houver contas antigas com e-mails equivalentes, o login retorna conflito até que os registros sejam corrigidos manualmente, sem exclusão automática. Antes de corrigir, identifique-os com:
-
-```sql
-SELECT lower(email), count(*) FROM usuario GROUP BY lower(email) HAVING count(*) > 1;
-```
-
-A API serializa cadastros simultâneos do mesmo e-mail por bloqueio transacional PostgreSQL. Escritas diretas no banco não passam por essa proteção; após resolver eventuais duplicidades, pode-se adicionar um índice único em `lower(email)`.
+O cadastro exige telefone com DDD e somente dígitos. Use 10 dígitos para telefone fixo iniciado entre 2 e 5, ou 11 dígitos para celular iniciado em 9. A API salva e-mails em minúsculas e ignora a diferença de caixa no cadastro e no login.
 
 Para alterar o perfil, envie `{"perfil":"ADMIN"}` ou `{"perfil":"CLIENTE"}` ao endpoint de perfil.
 
 ### Categorias
 
-| Método e caminho | Operação |
-|---|---|
-| `POST /categorias` | Cadastra uma categoria. |
-| `GET /categorias` e `GET /categorias/{id}` | Listam ou consultam categorias. |
-| `PUT /categorias/{id}` | Atualiza nome e descrição. |
-| `DELETE /categorias/{id}` | Exclui uma categoria sem veículos vinculados. |
+| Método e caminho | Acesso | Operação |
+|---|---|---|
+| `POST /categorias` | Admin | Cadastra uma categoria. |
+| `GET /categorias` | Público | Lista categorias para o catálogo. |
+| `GET /categorias/{id}` | Admin | Consulta uma categoria. |
+| `PUT /categorias/{id}` | Admin | Atualiza nome e descrição. |
+| `DELETE /categorias/{id}` | Admin | Exclui uma categoria sem veículos vinculados. |
 
 Exemplo de criação ou edição: `{"nome":"Hatch","descricao":"Veículos compactos"}`.
 
 ### Veículos
 
-| Método e caminho | Operação |
-|---|---|
-| `POST /veiculos` | Cadastra um veículo ativo. |
-| `GET /veiculos` | Lista veículos, inclusive inativos quando não há filtro. |
-| `GET /veiculos/catalogo` | Lista somente veículos ativos. |
-| `GET /veiculos/{id}` | Consulta um veículo por ID. |
-| `PUT /veiculos/{id}` | Atualiza os dados do veículo. |
-| `PATCH /veiculos/{id}/ativar` e `/desativar` | Alteram o estado ativo. |
-| `GET /veiculos/{id}/disponibilidade` | Retorna `true` ou `false` para o período informado. |
-| `GET /veiculos/{id}/periodos-ocupados` | Retorna datas de início e fim das reservas confirmadas que se sobrepõem ao intervalo informado. |
+| Método e caminho | Acesso | Operação |
+|---|---|---|
+| `POST /veiculos` | Admin | Cadastra um veículo ativo. |
+| `GET /veiculos` | Admin | Lista veículos, inclusive inativos quando não há filtro. |
+| `GET /veiculos/catalogo` | Público | Lista somente veículos ativos. |
+| `GET /veiculos/{id}` | Admin | Consulta um veículo por ID. |
+| `PUT /veiculos/{id}` | Admin | Atualiza os dados do veículo. |
+| `PATCH /veiculos/{id}/ativar` e `/desativar` | Admin | Alteram o estado ativo. |
+| `GET /veiculos/{id}/disponibilidade` | Público | Retorna `true` ou `false` para o período informado. |
+| `GET /veiculos/{id}/periodos-ocupados` | Público | Retorna datas de início e fim das reservas confirmadas que se sobrepõem ao intervalo informado. |
 
 Exemplo de criação ou edição:
 
@@ -141,41 +143,33 @@ As listagens aceitam `categoriaId`, `cambio`, `dataInicio` e `dataFim`; `/veicul
 
 ### Reservas
 
-| Método e caminho | Operação |
-|---|---|
-| `POST /reservas` | Cria uma reserva confirmada. |
-| `GET /reservas` e `GET /reservas/{id}` | Listam ou consultam reservas. |
-| `GET /reservas/usuario/{usuarioId}` | Lista reservas de um usuário. |
-| `PATCH /reservas/{id}/cancelar?usuarioId=...` | Cancela uma reserva usando o ID informado. |
+| Método e caminho | Acesso | Operação |
+|---|---|---|
+| `POST /reservas` | Cliente | Cria uma reserva confirmada para a conta autenticada. |
+| `GET /reservas` | Admin | Lista todas as reservas. |
+| `GET /reservas/minhas` | Cliente | Lista as reservas da conta autenticada. |
+| `GET /reservas/{id}` | Dono ou admin | Consulta uma reserva. |
+| `GET /reservas/usuario/{usuarioId}` | Dono ou admin | Lista as reservas de uma conta pelo ID. Para clientes, prefira `/reservas/minhas`. |
+| `PATCH /reservas/{id}/cancelar` | Dono ou admin | Cancela uma reserva. |
 
 Exemplo de criação:
 
 ```json
-{"usuarioId":1,"veiculoId":1,"dataInicio":"2030-12-10","dataFim":"2030-12-15"}
+{"veiculoId":1,"dataInicio":"2030-12-10","dataFim":"2030-12-15"}
 ```
 
-As respostas de reserva também incluem `usuarioNome`, `veiculoMarca` e `veiculoModelo`, além dos IDs e demais campos existentes. Os nomes refletem os dados atuais dos cadastros; valores contratados continuam preservados na reserva.
+O servidor usa o titular do token autenticado. Se um cliente antigo ainda enviar `usuarioId` na criação ou no cancelamento, esse valor é ignorado. As respostas de reserva também incluem `usuarioNome`, `veiculoMarca` e `veiculoModelo`, além dos IDs e demais campos existentes. Os nomes refletem os dados atuais dos cadastros; valores contratados continuam preservados na reserva.
 
 ### Respostas HTTP
 
-A API usa `200` para consultas e alterações, `201` para criações e `204` para exclusão de categoria. Dados inválidos retornam `400`; recursos inexistentes, `404`; e conflitos como duplicidade, reserva indisponível ou categoria em uso, `409`. O cancelamento por um ID de usuário que não é dono nem `ADMIN` retorna `403`. Os detalhes e formatos das respostas de erro ainda não foram uniformizados.
+A API usa `200` para consultas e alterações, `201` para criações e `204` para exclusão de categoria. Dados inválidos retornam `400`; recursos inexistentes, `404`; e conflitos como duplicidade, reserva indisponível ou categoria em uso, `409`. Uma rota protegida retorna `401` com token ausente, inválido ou expirado. A API retorna `403` quando o perfil não permite a operação ou quando o cliente tenta listar reservas pelo ID de outra conta. Consultar ou cancelar uma reserva específica de outra pessoa retorna `404`.
 
 ## Testes
 
-Com o PostgreSQL disponível e o `.env` configurado, execute na raiz:
+Aponte as variáveis `DB_*` para um banco PostgreSQL descartável e vazio e execute na pasta `rentcar-api`:
 
 ```bash
 ./mvnw test
 ```
 
-Há testes de inicialização, serviços e um teste de integração que chama os endpoints HTTP, valida cenários de reserva e envia duas requisições simultâneas para o mesmo período. O teste de integração usa o banco configurado, cria dados identificados para o teste e os remove ao final; o Hibernate pode atualizar o esquema na inicialização. Use um banco de desenvolvimento ou de testes, não um banco de produção.
-
-A suíte não cobre todas as combinações de entrada nem testes de carga prolongados. Também não existe uma política automatizada de backup e restauração.
-
-## Próximos passos
-
-- Implementar autenticação e autorização por perfil, protegendo as rotas administrativas e os dados de cada cliente.
-- Definir armazenamento seguro de senhas e a criação do primeiro administrador.
-- Uniformizar erros e ampliar os testes, especialmente de autorização e concorrência sob carga.
-- Configurar e testar backups e restauração; avaliar a estratégia de evolução do esquema antes de produção.
-- Configurar CORS quando o front e a API precisarem se comunicar de origens diferentes.
+A suíte gera uma chave JWT de teste e cria e remove suas próprias contas e reservas. Os testes HTTP cobrem autenticação, permissões, reservas simultâneas e criação do primeiro administrador. Execute sem as variáveis `RENTCAR_ADMIN_*` para que o teste do primeiro admin controle a criação da conta.

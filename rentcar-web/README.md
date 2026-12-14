@@ -1,21 +1,35 @@
 # Rentcar Web
 
-Interface em Next.js e TypeScript para o catálogo, reservas e gestão da Rentcar. A API define os dados e regras; a API ainda não oferece autenticação. O acesso de teste usa e-mail e senha, e a identificação fica somente na aba atual. As senhas são armazenadas em texto puro e não há proteção das rotas.
+Interface Next.js e TypeScript para o catálogo público, as reservas do cliente e a gestão do Rentcar.
 
 ## Iniciar
 
-1. Inicie a API conforme `../rentcar-api/docs/BACKEND.md`.
-2. Instale uma versão Node.js LTS compatível (22 ou superior) e pnpm 11.21.0.
-3. Execute `pnpm install` e `pnpm dev`. Acesse http://localhost:3000.
+1. Inicie a API conforme o [guia do backend](../rentcar-api/docs/BACKEND.md).
+2. Instale Node.js 22 ou superior e pnpm 11.21.0.
+3. Execute `pnpm install` e `pnpm dev` em `rentcar-web`. Acesse [http://localhost:3000](http://localhost:3000).
 
-Por padrão, o servidor Next acessa a API em `http://localhost:8080`. Para usar outro endereço, copie `.env.example` para `.env.local`, ajuste `API_URL` e reinicie o servidor. As requisições `/api/*` passam pelo servidor Next até a API, inclusive em produção.
+O servidor Next encaminha `/api/*` para `http://localhost:8080` por padrão. Para usar outro endereço, ajuste `API_URL` em `.env.local` ou nas variáveis da hospedagem. O endereço precisa ser acessível ao servidor Next.
 
-Para conferir o build localmente, execute `pnpm build` e depois `pnpm start`. Na Vercel, configure `API_URL` nas variáveis de ambiente com um endereço que a Vercel consiga acessar. `localhost` na Vercel não aponta para o seu computador. Para hospedagem própria em contêiner, é possível configurar a saída `standalone` ao preparar o contêiner, junto com o servidor e a rede.
+## Sessão no navegador
 
-## Verificação de integração
+No login, o servidor Next recebe o JWT da API e o guarda em um cookie `HttpOnly`, `SameSite=Strict`, com caminho `/api` e expiração igual à do token. Em produção, o cookie usa `Secure` e a aplicação deve ser servida por HTTPS. O JavaScript recebe apenas os dados públicos da conta. O proxy lê o cookie, envia `Authorization: Bearer` à API e confere a origem das requisições que alteram dados.
 
-`TEST_BASE_URL=http://localhost:3000/api node tests/api-flows.mjs` exercita criação e consulta de usuário, categorias e veículo, filtro de catálogo, disponibilidade, criação e cancelamento de reserva, ativação e alteração de perfil. Execute somente contra um banco de testes descartável: o script cria registros e não os remove.
+Ao recarregar a página, a interface recupera a conta em `GET /api/usuarios/me`. Uma resposta `401` em operação autenticada encerra o acesso na interface e solicita novo login. Sair remove o cookie do navegador. Como o JWT é stateless, um token obtido fora do navegador continua válido até expirar ou a chave de assinatura ser trocada.
 
-A API ainda não implementa login ou autorização e aceita IDs informados pelo cliente. Não exponha esta aplicação nem a API publicamente e não use dados reais até que essas proteções estejam implementadas.
+O cliente consulta `Minhas reservas` e pode reservar e cancelar usando sua conta. O menu Administração usa o perfil retornado pela API. O servidor confirma as permissões a cada operação.
 
-O calendário do veículo consulta a disponibilidade por diária usando a API atual. O período completo é conferido novamente ao reservar. O menu administrativo é exibido apenas para o perfil ADMIN na interface, mas a API não protege as operações. Para acesso seguro, é necessário armazenar senhas com hash e implementar sessões e autorização na API.
+## Verificar
+
+```bash
+pnpm typecheck
+node --test tests/*.test.mjs
+pnpm build
+```
+
+Com a API e o Next em execução e um primeiro admin configurado em um banco descartável, disponibilize as credenciais de teste em `TEST_ADMIN_EMAIL` e `TEST_ADMIN_PASSWORD` e execute:
+
+```bash
+TEST_BASE_URL=http://localhost:3000/api node tests/api-flows.mjs
+```
+
+O teste percorre o proxy Next e a API, cria dados de teste e verifica cookie, logout, catálogo, reservas e permissões dos dois perfis.

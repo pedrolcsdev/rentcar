@@ -149,3 +149,43 @@ html{scrollbar-gutter:stable}
 .dialog .car-art img{object-fit:contain}
 @media(max-width:750px){.header-inner{display:grid;grid-template-columns:auto 1fr;gap:.75rem 1rem}.header-inner nav{grid-column:1/-1;grid-row:2;min-height:44px}.header-account{justify-content:flex-end;min-width:0}.account-name{max-width:5rem}.header-account .header-cta{margin-left:0}.header-account .account-link,.header-account .header-cta{padding:.55rem .65rem}}
 @media(max-width:380px){.header-account{gap:.2rem}.header-account .account-link,.header-account .header-cta{font-size:.68rem;padding:.5rem .4rem}.account-name{max-width:3.5rem}}
+
+/* Navegação principal e menu da conta */
+header{position:sticky;top:0;z-index:40;box-shadow:0 4px 14px #071b3e24}
+.skip:focus{z-index:60}
+.header-inner{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:1.5rem}
+.header-inner nav{align-items:center;justify-self:center;gap:.75rem;flex:initial}
+.header-account{justify-self:end}
+.header-inner nav button.nav-primary,.header-inner nav button.nav-secondary{align-self:center;min-height:42px;padding:.65rem 1rem;border:1px solid transparent;border-radius:8px;font-size:.9rem;font-weight:700;transition:background-color .15s,border-color .15s,color .15s}
+.header-inner nav button.nav-primary{background:#0348ef;color:#fff}
+.header-inner nav button.nav-primary:hover,.header-inner nav button.nav-primary.active{background:#1464ff;color:#fff}
+.header-inner nav button.nav-primary:not(.active){background:transparent;border-color:#ffffff70;color:#fff}
+.header-inner nav button.nav-primary:not(.active):hover{background:#ffffff16;border-color:#fff}
+.header-inner nav button.nav-secondary{background:transparent;border-color:#ffffff70;color:#fff}
+.header-inner nav button.nav-secondary:hover{background:#ffffff16;border-color:#fff}
+.header-inner nav button.nav-secondary.active{background:#fff;border-color:#fff;color:#102544}
+.account-menu{position:relative;align-self:center}
+.account-menu>.account-name{list-style:none;display:flex;align-items:center;gap:.45rem;max-width:12rem;border:1px solid #ffffff70;border-radius:8px;padding:.6rem .75rem;color:#fff;cursor:pointer}
+.account-menu>.account-name::-webkit-details-marker{display:none}
+.account-menu>.account-name:hover,.account-menu[open]>.account-name{background:#ffffff16;border-color:#fff}
+.account-menu>.account-name svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;transition:transform .15s}
+.account-menu[open]>.account-name svg{transform:rotate(180deg)}
+.account-dropdown{position:absolute;right:0;top:calc(100% + 10px);z-index:30;width:min(300px,calc(100vw - 32px));overflow:hidden;border:1px solid #dce4ef;border-radius:10px;background:#fff;color:#172b45;box-shadow:0 14px 36px #06172b38}
+.account-summary{display:grid;gap:.3rem;padding:1rem 1.1rem}
+.account-summary strong{font-size:.95rem}
+.account-summary span{overflow-wrap:anywhere;color:#63748b;font-size:.8rem}
+.account-summary small{color:#245eca;font-size:.72rem;font-weight:700}
+.account-menu-actions{display:grid;border-top:1px solid #e5eaf1;padding:.4rem}
+.account-menu-actions button{min-height:42px;border:0;border-radius:6px;background:#fff;color:#203954;text-align:left;padding:.65rem .75rem;font-weight:700}
+.account-menu-actions button:hover:not(:disabled){background:#edf3fb;color:#0348ef}
+.account-menu-actions button:disabled{cursor:wait}
+@media(max-width:750px){.header-inner nav{align-items:center;justify-self:center;gap:.6rem}.header-inner nav button.nav-primary,.header-inner nav button.nav-secondary{min-height:40px;padding:.55rem .8rem;font-size:.82rem}.account-menu>.account-name{max-width:7rem;padding:.55rem .6rem}.account-dropdown{top:calc(100% + 8px)}}
+@media(max-width:380px){.header-inner nav button.nav-primary,.header-inner nav button.nav-secondary{padding:.5rem .6rem;font-size:.75rem}.account-menu>.account-name{max-width:5rem;font-size:.75rem}}
+/* Rentcar brand mark */
+.brand{position:relative;display:inline-flex;align-items:center;font-family:Manrope,sans-serif;font-size:1.9rem;font-style:normal;font-weight:800;letter-spacing:-.075em;line-height:1;white-space:nowrap}
+.header-inner .brand:before,.footer-brand:before{display:none}
+.brand{gap:.42rem}
+.brand-symbol{display:block;width:36px;height:36px;flex:none}
+.footer-brand .brand-symbol{width:30px;height:30px}
+.reservation-car{display:flex;align-items:center;gap:1rem;min-width:0}.reservation-car>div:last-child{min-width:0}.reservation-image{width:112px;height:74px;flex:0 0 112px;object-fit:cover;border-radius:6px;background:#e8eef5}.reservation-image-empty{display:grid;place-content:center;justify-items:center;color:#7a91aa;font-size:.62rem}.reservation-image-empty svg{width:72px;fill:none;stroke:#9fb2c6;stroke-width:2}.reservation-image-empty span{margin-top:.15rem}@media(max-width:480px){.record{flex-wrap:wrap}.reservation-car{width:100%}.record-end{margin-left:auto}.reservation-image{width:88px;height:64px;flex-basis:88px}}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}#main{flex:1}

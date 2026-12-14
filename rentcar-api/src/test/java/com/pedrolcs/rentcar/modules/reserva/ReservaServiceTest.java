@@ -32,10 +32,10 @@ class ReservaServiceTest {
         when(veiculos.bloquear(2L)).thenReturn(veiculo);
         when(reservas.saveAndFlush(any(Reserva.class))).thenAnswer(i -> i.getArgument(0));
         var inicio = LocalDate.now().plusDays(1); var fim = inicio.plusDays(5);
-        var pedido = new ReservaRequestDto(1L, 2L, inicio, fim);
-        assertEquals(new BigDecimal("500.00"), service.criar(pedido).valorTotal());
+        var pedido = new ReservaRequestDto(2L, inicio, fim);
+        assertEquals(new BigDecimal("500.00"), service.criar(pedido, 1L).valorTotal());
         when(reservas.existsByVeiculoIdAndStatusAndDataInicioLessThanAndDataFimGreaterThan(2L, StatusReserva.CONFIRMADA, fim, inicio)).thenReturn(true);
-        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.criar(pedido)).getStatusCode().value());
-        assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.criar(new ReservaRequestDto(1L, 2L, fim, inicio))).getStatusCode().value());
+        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.criar(pedido, 1L)).getStatusCode().value());
+        assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.criar(new ReservaRequestDto(2L, fim, inicio), 1L)).getStatusCode().value());
     }
 }

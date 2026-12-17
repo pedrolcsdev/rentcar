@@ -105,4 +105,5 @@ A API usa a porta `8080` por padrão. Com `API_DOCS_ENABLED=true`, a documentaç
 - [Documentação geral](documentacao/doc_geral/doc_geral_pedrolucas.docx)
 - [Banco de Dados — professor Juan](documentacao/doc_por_materia/doc_bancodedados_pedrolucas.docx)
 - [API com Spring Boot](documentacao/doc_por_materia/doc_apispring_pedrolucas.docx)
-- [Arquitetura de Software](documentacao/doc_por_materia/doc_arquitetura_pedrolucas.docx)
+- [Arquitetura de Software — documento em Word](documentacao/doc_por_materia/arquitetura/doc_arquitetura_pedrolucas_v2.docx)
+- [Arquitetura de Software — requisitos, diagramas e peer review em Markdown](documentacao/doc_por_materia/arquitetura/README.md)
